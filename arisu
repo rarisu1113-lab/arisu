@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Live Soccer – Draw When 0-0 at HT</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+    h1 { text-align: center; }
+    .match {
+        background: white; padding: 15px; margin-bottom: 10px;
+        border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .highlight {
+        background: #e6ffe6;
+        border-left: 6px solid #2ecc71;
+    }
+</style>
+</head>
+<body>
+
+<h1>Live Soccer Games – Draw when 0-0 at HT</h1>
+<div id="matches">Loading live data...</div>
+
+<script>
+async function loadMatches() {
+    const url = "https://api-football-v1.p.rapidapi.com/v3/fixtures?live=all";
+
+    const options = {
+        method: "GET",
+        headers: {
+            "x-rapidapi-key": "YOUR_API_KEY_HERE",
+            "x-rapidapi-host": "api-football-v1.p.rapidapi.com"
+        }
+    };
+
+    try {
+        const response = await fetch(url, options);
+        const data = await response.json();
+
+        const container = document.getElementById("matches");
+        container.innerHTML = "";
+
+        if (data.response.length === 0) {
+            container.innerHTML = "No live matches right now.";
+            return;
+        }
+
+        data.response.forEach(match => {
+            const teams = `${match.teams.home.name} vs ${match.teams.away.name}`;
+            const score = match.goals.home + " - " + match.goals.away;
+            const ht = match.score.halftime.home + " - " + match.score.halftime.away;
+
+            const isHTZeroZero = ht === "0 - 0";
+            const isDrawNow = match.goals.home === match.goals.away;
+            const isFinished = match.fixture.status.short === "FT";
+
+            const div = document.createElement("div");
+            div.className = isHTZeroZero ? "match highlight" : "match";
+
+            div.innerHTML = `
+                <strong>${teams}</strong><br>
+                🕒 Status: ${match.fixture.status.long}<br>
+                ⚽ Score: <strong>${score}</strong><br>
+                ⏸️ Half-time: <strong>${ht}</strong><br>
+                ${isHTZeroZero ? "🔥 <b>HT was 0-0</b><br>" : ""}
+                ${isDrawNow ? "🔵 Currently a draw<br>" : ""}
+                ${isFinished && isDrawNow ? "🟢 <b>Finished as a DRAW</b><br>" : ""}
+            `;
+
+            container.appendChild(div);
+        });
+    } catch (error) {
+        document.getElementById("matches").innerHTML = "Error loading live data.";
+    }
+}
+
+loadMatches();
+setInterval(loadMatches, 15000);
+</script>
+
+</body>
+</html>
